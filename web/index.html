@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>WASM Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at top left, #1e293b, #020617);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #e5e7eb;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.9);
+      padding: 28px 30px 26px;
+      max-width: 480px;
+      width: 92vw;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      backdrop-filter: blur(16px);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #a5b4fc;
+    }
+    p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #9ca3af;
+      line-height: 1.5;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    button {
+      flex: 1;
+      border-radius: 999px;
+      border: none;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      background: linear-gradient(135deg, #4f46e5, #22c55e);
+      color: #f9fafb;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.8);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease;
+    }
+    button.secondary {
+      flex: 0 0 auto;
+      padding: 9px 16px;
+      background: rgba(15, 23, 42, 0.8);
+      color: #e5e7eb;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      box-shadow: none;
+    }
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.9);
+    }
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.9);
+      filter: brightness(0.98);
+    }
+    #output {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      color: #e5e7eb;
+      min-height: 26px;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #output span.value {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #status {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 10px;
+    }
+    a {
+      color: #a5b4fc;
+      text-decoration: none;
+    }
+    /* FPS HUD */
+    #fps-hud {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      font-size: 11px;
+      color: #e5e7eb;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 20;
+    }
+    #fps-hud .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.9);
+    }
+    /* 计算时的小加载动画 */
+    #spinner {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      border-top-color: #a5b4fc;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+      display: none;
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    /* 演示 UI 卡不卡的小动画 */
+    #demo-strip {
+      margin-top: 18px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      overflow: hidden;
+      position: relative;
+    }
+    #demo-dot {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f97316, #22c55e);
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.8);
+    }
+    /* 简单的耗时条形图 */
+    #timings {
+      margin-top: 16px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .timing-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 4px;
+      gap: 6px;
+    }
+    .timing-label {
+      flex: 0 0 110px;
+      white-space: nowrap;
+    }
+    .timing-bar-wrap {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      overflow: hidden;
+    }
+    .timing-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.15s ease-out;
+    }
+    /* JS - 橙色系 */
+    .timing-bar.js-main {
+      background: #f97316;
+    }
+    .timing-bar.js-worker {
+      background: #fb923c;
+    }
+    /* Rust WASM - 绿色系 */
+    .timing-bar.wasm-main {
+      background: #22c55e;
+    }
+    .timing-bar.wasm-worker {
+      background: #4ade80;
+    }
+    /* Go WASM - 青色系 */
+    .timing-bar.go-main {
+      background: #06b6d4;
+    }
+    .timing-bar.go-worker {
+      background: #22d3ee;
+    }
+    /* C WASM - 紫色系 */
+    .timing-bar.c-main {
+      background: #a855f7;
+    }
+    .timing-bar.c-worker {
+      background: #c084fc;
+    }
+    /* C++ WASM - 粉色系 */
+    .timing-bar.cpp-main {
+      background: #ec4899;
+    }
+    .timing-bar.cpp-worker {
+      background: #f472b6;
+    }
+    /* Python - 蓝色系 */
+    .timing-bar.py-main {
+      background: #3b82f6;
+    }
+    .timing-bar.py-worker {
+      background: #60a5fa;
+    }
+  </style>
+</head>
+<body>
+  <div id="fps-hud">
+    <span class="dot"></span>
+    <span>FPS: <span id="fps-value">--</span></span>
+  </div>
+  <div class="card">
+    <h1>WebAssembly</h1>
+    <p>点击下面按钮，从浏览器前端调用 Rust 编译出来的 WebAssembly 函数。</p>
+
+    <div class="btn-row">
+      <button id="btn-console">调用 hello_world（写入 console）</button>
+      <button id="btn-string" class="secondary">调用 get_hello（返回字符串）</button>
+    </div>
+
+    <p style="margin-top: 18px; margin-bottom: 8px; color:#9ca3af;">
+      下面这个例子用来对比：用 <strong>纯 JS</strong> 和 <strong>Rust WASM</strong> 计算 <code>[2, n]</code> 内素数个数的耗时。
+    </p>
+
+    <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+      <input id="prime-n" type="number" min="10" value="200000" step="10000"
+             style="flex:1 1 100%; border-radius:999px; border:1px solid rgba(148,163,184,0.7); padding:6px 10px; background:rgba(15,23,42,0.9); color:#e5e7eb; font-size:13px;">
+      <div style="display:flex; gap:8px; flex:1 1 100%; flex-wrap:wrap;">
+        <button id="btn-js-prime" class="secondary" style="flex:1 1 0;">JS 计算（主线程）</button>
+        <button id="btn-js-worker-prime" class="secondary" style="flex:1 1 0;">JS 计算（Web Worker）</button>
+        <button id="btn-wasm-prime" class="secondary" style="flex:1 1 0;">Rust WASM 计算（主线程）</button>
+        <button id="btn-wasm-worker-prime" class="secondary" style="flex:1 1 0;">Rust WASM 计算（Web Worker）</button>
+        <button id="btn-go-prime" class="secondary" style="flex:1 1 0;">Go WASM（主线程）</button>
+        <button id="btn-go-worker-prime" class="secondary" style="flex:1 1 0;">Go WASM（Web Worker）</button>
+        <button id="btn-c-prime" class="secondary" style="flex:1 1 0;">C WASM（主线程）</button>
+        <button id="btn-c-worker-prime" class="secondary" style="flex:1 1 0;">C WASM（Web Worker）</button>
+        <button id="btn-cpp-prime" class="secondary" style="flex:1 1 0;">C++ WASM（主线程）</button>
+        <button id="btn-cpp-worker-prime" class="secondary" style="flex:1 1 0;">C++ WASM（Web Worker）</button>
+        <button id="btn-py-prime" class="secondary" style="flex:1 1 0;">Python（主线程 Pyodide）</button>
+        <button id="btn-py-worker-prime" class="secondary" style="flex:1 1 0;">Python（Web Worker）</button>
+      </div>
+    </div>
+
+    <div id="output">
+      <span class="value">等待 Wasm 初始化...</span>
+      <div id="spinner"></div>
+    </div>
+    <div id="status">Wasm 未就绪</div>
+
+    <div id="demo-strip">
+      <div id="demo-dot"></div>
+    </div>
+
+    <div id="timings">
+      <div class="timing-row">
+        <span class="timing-label">JS 主线程</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar js-main" id="bar-js-main"></div>
+        </div>
+        <span id="text-js-main"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">JS Worker</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar js-worker" id="bar-js-worker"></div>
+        </div>
+        <span id="text-js-worker"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">Rust WASM 主线程</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar wasm-main" id="bar-wasm-main"></div>
+        </div>
+        <span id="text-wasm-main"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">Rust WASM Worker</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar wasm-worker" id="bar-wasm-worker"></div>
+        </div>
+        <span id="text-wasm-worker"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">Go WASM 主线程</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar go-main" id="bar-go-main"></div>
+        </div>
+        <span id="text-go-main"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">Go WASM Worker</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar go-worker" id="bar-go-worker"></div>
+        </div>
+        <span id="text-go-worker"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">C WASM 主线程</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar c-main" id="bar-c-main"></div>
+        </div>
+        <span id="text-c-main"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">C WASM Worker</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar c-worker" id="bar-c-worker"></div>
+        </div>
+        <span id="text-c-worker"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">C++ WASM 主线程</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar cpp-main" id="bar-cpp-main"></div>
+        </div>
+        <span id="text-cpp-main"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">C++ WASM Worker</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar cpp-worker" id="bar-cpp-worker"></div>
+        </div>
+        <span id="text-cpp-worker"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">Python 主线程</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar py-main" id="bar-py-main"></div>
+        </div>
+        <span id="text-py-main"></span>
+      </div>
+      <div class="timing-row">
+        <span class="timing-label">Python Worker</span>
+        <div class="timing-bar-wrap">
+          <div class="timing-bar py-worker" id="bar-py-worker"></div>
+        </div>
+        <span id="text-py-worker"></span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
+
+

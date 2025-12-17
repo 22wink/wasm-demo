@@ -1,0 +1,15 @@
+[package]
+name = "rust_wasm_hello"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]  # 编译为动态库（Wasm 必需）
+
+[dependencies]
+wasm-bindgen = "0.2"    # 桥接 Rust 与 JS
+web-sys = { version = "0.3", features = ["console"] }  # 绑定浏览器 console.log
+
+[package.metadata.wasm-pack]
+# 关闭 wasm-opt（binaryen），避免下载失败导致构建中断
+wasm-opt = false

@@ -1,0 +1,173 @@
+{
+  // VS Code 任务：一键构建各种语言到 WASM
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build Rust WASM (wasm-pack)",
+      "type": "shell",
+      "command": "wasm-pack",
+      "args": [
+        "build",
+        "--target",
+        "web",
+        "--out-dir",
+        "static",
+        "--release"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/rust-wasm-hello"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "detail": "使用 wasm-pack 构建 Rust WebAssembly（输出到 rust-wasm-hello/static，包含 count_primes_wasm 等导出）。",
+      "icon": {
+        "id": "tools"
+      }
+    },
+    {
+      "label": "Build Go WASM",
+      "type": "shell",
+      "command": "go",
+      "args": [
+        "build",
+        "-o",
+        "main.wasm",
+        "./"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/go-wasm-hello",
+        "env": {
+          "GOOS": "js",
+          "GOARCH": "wasm"
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "detail": "使用 Go 构建 WebAssembly（二进制 main.wasm，导出 goCountPrimes）。",
+      "icon": {
+        "id": "symbol-function"
+      }
+    },
+    {
+      "label": "Build C WASM (emcc)",
+      "type": "shell",
+      "command": "emcc",
+      "args": [
+        "prime.c",
+        "-O3",
+        "-s", "EXPORTED_FUNCTIONS=['_count_primes']",
+        "-s", "EXPORTED_RUNTIME_METHODS=['cwrap']",
+        "-s", "MODULARIZE=1",
+        "-s", "EXPORT_ES6=1",
+        "-s", "INITIAL_MEMORY=256MB",
+        "-s", "ALLOW_MEMORY_GROWTH=1",
+        "-o", "static/c_prime.js"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/c-wasm-hello"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "detail": "使用 emcc 构建 C 版 WASM（输出到 c-wasm-hello/static/，导出 count_primes，256MB 初始内存）。",
+      "icon": {
+        "id": "symbol-method"
+      }
+    },
+    {
+      "label": "Build C++ WASM (em++)",
+      "type": "shell",
+      "command": "em++",
+      "args": [
+        "prime.cpp",
+        "-O3",
+        "-s", "EXPORTED_FUNCTIONS=['_count_primes']",
+        "-s", "EXPORTED_RUNTIME_METHODS=['cwrap']",
+        "-s", "MODULARIZE=1",
+        "-s", "EXPORT_ES6=1",
+        "-s", "INITIAL_MEMORY=256MB",
+        "-s", "ALLOW_MEMORY_GROWTH=1",
+        "-o", "static/cpp_prime.js"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/cpp-wasm-hello"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "detail": "使用 em++ 构建 C++ 版 WASM（输出到 cpp-wasm-hello/static/，导出 count_primes，256MB 初始内存）。",
+      "icon": {
+        "id": "symbol-method"
+      }
+    },
+    {
+      "label": "Download Pyodide (Python WASM)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-ExecutionPolicy", "Bypass",
+        "-File", "${workspaceFolder}/python-wasm/download-pyodide.ps1"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/python-wasm"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "detail": "下载 Pyodide（Python 编译到 WASM）到本地 python-wasm/pyodide/ 目录。",
+      "icon": {
+        "id": "cloud-download"
+      }
+    },
+    {
+      "label": "Build All WASM",
+      "dependsOn": [
+        "Build Rust WASM (wasm-pack)",
+        "Build Go WASM",
+        "Build C WASM (emcc)",
+        "Build C++ WASM (em++)",
+        "Download Pyodide (Python WASM)"
+      ],
+      "dependsOrder": "parallel",
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "detail": "一键构建所有 WASM 模块（Rust、Go、C、C++、Python）。",
+      "icon": {
+        "id": "package"
+      }
+    }
+  ]
+}
